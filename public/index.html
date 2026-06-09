@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Training – Submit Exercise</title>
+  <style>
+    :root {
+      --blue: #1E3A5F; --blue-light: #2E5BA8; --green: #0A7B4D;
+      --amber: #D97706; --red: #B91C1C; --gray: #F1F5F9; --border: #CBD5E1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #F8FAFC; color: #1E293B; min-height: 100vh; }
+    .topbar { background: var(--blue); color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    .topbar h1 { font-size: 1.2rem; font-weight: 700; }
+    .topbar span { font-size: 0.85rem; opacity: 0.7; }
+    .container { max-width: 680px; margin: 0 auto; padding: 28px 20px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+    .card h2 { font-size: 1rem; color: var(--blue); margin-bottom: 16px; border-bottom: 2px solid var(--gray); padding-bottom: 10px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; margin-top: 14px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue-light); box-shadow: 0 0 0 3px rgba(46,91,168,0.15); }
+    textarea { height: 120px; resize: vertical; }
+    .btn { display: inline-block; padding: 12px 28px; background: var(--blue); color: #fff; border: none; border-radius: 6px; font-size: 1rem; font-weight: 700; cursor: pointer; width: 100%; margin-top: 18px; }
+    .btn:hover { background: var(--blue-light); }
+    .btn:disabled { background: #94A3B8; cursor: not-allowed; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+    .badge-green { background: #D1FAE5; color: var(--green); }
+    .badge-amber { background: #FEF3C7; color: var(--amber); }
+    .badge-red { background: #FEE2E2; color: var(--red); }
+    .timer-bar { background: var(--gray); border-radius: 6px; height: 10px; margin-top: 8px; overflow: hidden; }
+    .timer-fill { height: 100%; background: var(--green); border-radius: 6px; transition: width 1s linear, background 0.3s; }
+    .session-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: border-color 0.2s; }
+    .session-card:hover, .session-card.selected { border-color: var(--blue-light); background: #EFF6FF; }
+    .session-card h3 { font-size: 0.95rem; color: var(--blue); }
+    .session-card p { font-size: 0.8rem; color: #64748B; margin-top: 4px; }
+    .alert { border-radius: 8px; padding: 14px 16px; margin-top: 16px; font-size: 0.9rem; }
+    .alert-success { background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
+    .alert-error { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .alert-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .score-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 12px; }
+    .score-box { text-align: center; padding: 12px 6px; border-radius: 8px; }
+    .score-box .num { font-size: 1.6rem; font-weight: 800; }
+    .score-box .lbl { font-size: 0.72rem; color: #64748B; margin-top: 2px; }
+    .no-sessions { text-align: center; padding: 30px; color: #94A3B8; font-size: 0.9rem; }
+    .type-tabs { display: flex; gap: 8px; margin-top: 14px; }
+    .type-tab { flex: 1; padding: 9px; border: 1px solid var(--border); border-radius: 6px; text-align: center; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #64748B; }
+    .type-tab.active { border-color: var(--blue); background: #EFF6FF; color: var(--blue); }
+    .hidden { display: none; }
+    #studentInfo { animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>🎓 AI Training Program</h1>
+      <span>Exercise Submission Portal</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Step 1: Student login -->
+    <div class="card" id="loginCard">
+      <h2>Step 1 — Enter Your Student ID</h2>
+      <label for="studentIdInput">Your Student ID (given by instructor)</label>
+      <input type="text" id="studentIdInput" placeholder="e.g. A3F2B1" maxlength="20" style="text-transform:uppercase"/>
+      <button class="btn" onclick="loadStudent()">Look Up My Profile →</button>
+      <div id="loginError"></div>
+    </div>
+
+    <!-- Step 2: Student info + score -->
+    <div class="card hidden" id="studentInfo">
+      <h2>Your Progress</h2>
+      <div id="studentName" style="font-size:1.1rem; font-weight:700; margin-bottom:6px;"></div>
+      <span id="statusBadge" class="badge"></span>
+      <div class="score-grid" id="scoreGrid"></div>
+    </div>
+
+    <!-- Step 3: Choose session -->
+    <div class="card hidden" id="sessionCard">
+      <h2>Step 2 — Select Open Exercise</h2>
+      <div id="sessionList"></div>
+    </div>
+
+    <!-- Step 4: Submit work -->
+    <div class="card hidden" id="submitCard">
+      <h2>Step 3 — Submit Your Work</h2>
+      <div id="selectedSessionInfo" style="margin-bottom:14px;"></div>
+      <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+      <div id="timerText" style="font-size:0.8rem; color:#64748B; margin-top:5px; text-align:right;"></div>
+
+      <label>How are you submitting?</label>
+      <div class="type-tabs">
+        <div class="type-tab active" onclick="setType('text', this)">📝 Text</div>
+        <div class="type-tab" onclick="setType('link', this)">🔗 Link</div>
+        <div class="type-tab" onclick="setType('file', this)">📎 File Upload</div>
+      </div>
+
+      <div id="textInput">
+        <label for="textContent">Paste your work or write your response below (min 30 characters)</label>
+        <textarea id="textContent" placeholder="Describe what you did, paste your output, or summarize your findings..."></textarea>
+      </div>
+      <div id="linkInput" class="hidden">
+        <label for="linkContent">Paste your link (Google Sheet, Doc, Drive file, deployed site, etc.)</label>
+        <input type="url" id="linkContent" placeholder="https://..."/>
+      </div>
+      <div id="fileInput" class="hidden">
+        <label for="fileContent">Upload your file (PDF, DOCX, XLSX, PNG, ZIP – max 20MB)</label>
+        <input type="file" id="fileContent" accept=".pdf,.docx,.xlsx,.txt,.html,.zip,.png,.jpg,.jpeg"/>
+      </div>
+
+      <button class="btn" id="submitBtn" onclick="submitWork()">Submit Exercise ✅</button>
+      <button class="btn" style="background:#64748B; margin-top:8px;" onclick="goBack()">← Back</button>
+      <div id="submitResult"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentStudent = null;
+    let selectedSession = null;
+    let currentType = 'text';
+    let timerInterval = null;
+
+    async function loadStudent() {
+      const id = document.getElementById('studentIdInput').value.trim().toUpperCase();
+      if (!id) return showMsg('loginError', 'Please enter your Student ID.', 'error');
+      try {
+        const r = await fetch(`/api/student/${id}`);
+        if (!r.ok) { const e = await r.json(); return showMsg('loginError', e.error, 'error'); }
+        currentStudent = await r.json();
+        renderStudentInfo();
+        await loadSessions();
+        document.getElementById('loginCard').classList.add('hidden');
+        document.getElementById('studentInfo').classList.remove('hidden');
+        document.getElementById('sessionCard').classList.remove('hidden');
+      } catch (e) { showMsg('loginError', 'Connection error. Try again.', 'error'); }
+    }
+
+    function renderStudentInfo() {
+      const { student, score } = currentStudent;
+      document.getElementById('studentName').innerHTML = `<strong>${student.name}</strong><span style="font-size:.78rem;color:#64748B;margin-left:8px;">ID: ${student.id} &nbsp;·&nbsp; ${student.batch_name||''} &nbsp;·&nbsp; ${student.track_name||''}</span>`;
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = score.passing ? '✅ On Track to PASS' : '⚠️ At Risk';
+      badge.className = `badge ${score.passing ? 'badge-green' : 'badge-amber'}`;
+      document.getElementById('scoreGrid').innerHTML = `
+        <div class="score-box" style="background:#D1FAE5">
+          <div class="num" style="color:#065F46">${score.validCount}</div>
+          <div class="lbl">Valid Submissions</div>
+        </div>
+        <div class="score-box" style="background:#FEE2E2">
+          <div class="num" style="color:#991B1B">${score.missedCount + score.invalidCount}</div>
+          <div class="lbl">Missed / Invalid</div>
+        </div>
+        <div class="score-box" style="background:#EFF6FF">
+          <div class="num" style="color:#1E3A5F">${score.percentage}%</div>
+          <div class="lbl">Attendance Rate</div>
+        </div>
+      `;
+    }
+
+    async function loadSessions() {
+      const batchId = currentStudent?.student?.batch_id;
+      const r = await fetch('/api/status' + (batchId ? `?batchId=${batchId}` : ''));
+      const data = await r.json();
+      const list = document.getElementById('sessionList');
+      if (data.openSessions.length === 0) {
+        list.innerHTML = `<div class="no-sessions">⏳ No exercises are open right now.<br>Please wait for your instructor to open the next session.</div>`;
+        return;
+      }
+      list.innerHTML = '';
+      for (const s of data.openSessions) {
+        const mins = Math.max(0, Math.floor((s.seconds_remaining || 0) / 60));
+        const div = document.createElement('div');
+        div.className = 'session-card';
+        div.innerHTML = `
+          <h3>Day ${s.day_number} – Exercise ${s.exercise_number}: ${s.title}</h3>
+          <p>${s.description || ''}</p>
+          <p style="margin-top:6px;">⏱️ <strong>${mins} minutes</strong> remaining  <span class="badge badge-green">OPEN</span></p>
+        `;
+        div.onclick = () => selectSession(s, div);
+        list.appendChild(div);
+      }
+    }
+
+    function selectSession(session, el) {
+      document.querySelectorAll('.session-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedSession = session;
+      document.getElementById('selectedSessionInfo').innerHTML = `
+        <strong>Day ${session.day_number} – Exercise ${session.exercise_number}</strong><br>
+        <span style="color:#64748B; font-size:0.85rem">${session.title}</span>
+      `;
+      startTimer(session.seconds_remaining);
+      document.getElementById('submitCard').classList.remove('hidden');
+      document.getElementById('submitCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function startTimer(seconds) {
+      clearInterval(timerInterval);
+      let remaining = seconds || 0;
+      const total = remaining;
+      function tick() {
+        remaining--;
+        const pct = Math.max(0, (remaining / total) * 100);
+        const fill = document.getElementById('timerFill');
+        fill.style.width = pct + '%';
+        fill.style.background = pct > 50 ? '#0A7B4D' : pct > 20 ? '#D97706' : '#B91C1C';
+        const m = Math.floor(remaining / 60), s = remaining % 60;
+        document.getElementById('timerText').textContent = `Time remaining: ${m}:${String(s).padStart(2,'0')}`;
+        if (remaining <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById('timerText').textContent = '⚠️ Time is up! Submission window closed.';
+          document.getElementById('submitBtn').disabled = true;
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function setType(type, el) {
+      currentType = type;
+      document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      ['textInput', 'linkInput', 'fileInput'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(type + 'Input').classList.remove('hidden');
+    }
+
+    async function submitWork() {
+      if (!selectedSession) return;
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Submitting...';
+      const fd = new FormData();
+      fd.append('studentId', currentStudent.student.id);
+      fd.append('sessionId', selectedSession.id);
+      fd.append('submissionType', currentType);
+      if (currentType === 'text') fd.append('content', document.getElementById('textContent').value);
+      if (currentType === 'link') fd.append('content', document.getElementById('linkContent').value);
+      if (currentType === 'file') fd.append('file', document.getElementById('fileContent').files[0]);
+      try {
+        const r = await fetch('/api/submit', { method: 'POST', body: fd });
+        const data = await r.json();
+        if (r.ok) {
+          const type = data.notes?.includes('invalid') || data.notes?.includes('short') ? 'warn' : 'success';
+          showMsg('submitResult', `${data.message}\n${data.notes}`, type);
+          const sr = await fetch(`/api/student/${currentStudent.student.id}`);
+          currentStudent = await sr.json();
+          renderStudentInfo();
+        } else {
+          showMsg('submitResult', data.error, 'error');
+          btn.disabled = false; btn.textContent = 'Submit Exercise ✅';
+        }
+      } catch { showMsg('submitResult', 'Network error. Please try again.', 'error'); btn.disabled = false; btn.textContent = 'Submit Exercise ✅'; }
+    }
+
+    function goBack() { document.getElementById('submitCard').classList.add('hidden'); selectedSession = null; clearInterval(timerInterval); }
+
+    function showMsg(id, msg, type) {
+      const el = document.getElementById(id);
+      el.innerHTML = `<div class="alert alert-${type === 'error' ? 'error' : type === 'warn' ? 'warn' : 'success'}">${msg}</div>`;
+    }
+  </script>
+</body>
+</html>

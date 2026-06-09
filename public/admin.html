@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin — AI Training Tracker</title>
+<style>
+:root{--blue:#1E3A5F;--light:#2E5BA8;--green:#0A7B4D;--red:#B91C1C;--amber:#D97706;--border:#CBD5E1;--gray:#F1F5F9;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#F8FAFC;color:#1E293B;}
+.topbar{background:var(--blue);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;position:fixed;top:0;left:0;right:0;z-index:100;}
+.topbar h1{font-size:1rem;font-weight:700;}
+.sidebar{position:fixed;left:0;top:54px;bottom:0;width:190px;background:#fff;border-right:1px solid var(--border);overflow-y:auto;padding-top:8px;}
+.sidebar a{display:block;padding:10px 16px;font-size:0.85rem;color:#475569;text-decoration:none;border-left:3px solid transparent;white-space:nowrap;}
+.sidebar a:hover,.sidebar a.active{background:var(--gray);color:var(--blue);border-left-color:var(--blue);font-weight:600;}
+.sidebar .section{padding:8px 16px 4px;font-size:0.7rem;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-top:8px;}
+.main{margin-left:190px;margin-top:54px;padding:24px;}
+.page{display:none;}.page.active{display:block;}
+h2{font-size:1.1rem;color:var(--blue);margin-bottom:18px;}
+h3{font-size:0.9rem;color:var(--blue);margin-bottom:12px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-bottom:20px;}
+.stat{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+.stat .n{font-size:1.8rem;font-weight:800;color:var(--blue);}
+.stat .l{font-size:0.72rem;color:#64748B;margin-top:3px;}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px;}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+th{background:var(--blue);color:#fff;padding:9px 10px;text-align:left;white-space:nowrap;}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:#F8FAFC;}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.73rem;font-weight:700;}
+.bg{background:#D1FAE5;color:var(--green);}
+.br{background:#FEE2E2;color:var(--red);}
+.ba{background:#FEF3C7;color:var(--amber);}
+.bb{background:#E0F2FE;color:#0369A1;}
+.bd{background:#E2E8F0;color:#475569;}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.88rem;margin-bottom:10px;outline:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--light);}
+textarea{height:90px;resize:vertical;}
+.row{display:flex;gap:12px;flex-wrap:wrap;}
+.row>*{flex:1;min-width:160px;}
+.btn{display:inline-block;padding:8px 16px;border:none;border-radius:6px;font-size:0.83rem;font-weight:700;cursor:pointer;margin-right:6px;margin-bottom:4px;}
+.bbl{background:var(--blue);color:#fff;}.bbl:hover{background:var(--light);}
+.bbg{background:var(--green);color:#fff;}
+.bbr{background:var(--red);color:#fff;}
+.bba{background:var(--amber);color:#fff;}
+.bbgr{background:#64748B;color:#fff;}
+.sm{padding:4px 10px;font-size:0.76rem;}
+.alert{padding:10px 14px;border-radius:6px;margin:8px 0;font-size:0.85rem;}
+.as{background:#D1FAE5;color:#065F46;}.ae{background:#FEE2E2;color:#991B1B;}
+.key-box{background:#1E293B;color:#86EFAC;padding:6px 12px;border-radius:6px;font-family:monospace;font-size:0.9rem;display:inline-block;letter-spacing:.1em;}
+.filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;}
+.filter-bar select{width:auto;min-width:180px;margin:0;}
+.open-indicator{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:4px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.track-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700;background:#EFF6FF;color:var(--blue);}
+#loginOverlay{position:fixed;inset:0;background:#F8FAFC;display:flex;align-items:center;justify-content:center;z-index:999;}
+.login-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:40px;width:360px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="loginOverlay">
+  <div class="login-box">
+    <div style="font-size:2rem;margin-bottom:10px;">🔐</div>
+    <h2 style="margin-bottom:6px;">Admin Login</h2>
+    <p style="font-size:0.83rem;color:#64748B;margin-bottom:20px;">Enter your admin key</p>
+    <input type="password" id="keyInput" placeholder="Admin key..." style="text-align:center;font-size:1.05rem;letter-spacing:2px;margin-bottom:12px;"/>
+    <button class="btn bbl" style="width:100%;" onclick="login()">Access Dashboard →</button>
+    <div id="loginErr" style="margin-top:10px;color:var(--red);font-size:0.83rem;"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>🛠️ Admin Panel — AI Training Program</h1>
+  <button class="btn bbgr sm" onclick="logout()">Change Key</button>
+</div>
+
+<div class="sidebar" id="sidebar" style="display:none;">
+  <div class="section">Overview</div>
+  <a href="#" class="active" onclick="nav('dashboard',this)">📊 Dashboard</a>
+  <div class="section">Program Setup</div>
+  <a href="#" onclick="nav('tracks',this)">🎓 Tracks</a>
+  <a href="#" onclick="nav('instructors',this)">👨‍🏫 Instructors</a>
+  <a href="#" onclick="nav('batches',this)">🗂️ Batches</a>
+  <div class="section">Operations</div>
+  <a href="#" onclick="nav('students',this)">👥 Students</a>
+  <a href="#" onclick="nav('sessions',this)">⏱️ Sessions</a>
+  <a href="#" onclick="nav('live',this)">🔴 Live Control</a>
+  <div class="section">Reports</div>
+  <a href="#" onclick="nav('export',this)">📥 Export</a>
+  <a href="#" onclick="nav('setup',this)">⚙️ Setup</a>
+</div>
+
+<div class="main" id="mainContent" style="display:none;">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <h2>📊 Program Dashboard</h2>
+  <div class="stats" id="statsRow"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+    <div class="card">
+      <h3>By Track</h3>
+      <table id="trackTable">
+        <thead><tr><th>Track</th><th>Batches</th><th>Students</th><th>Passing</th><th>Pass Rate</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>By Instructor</h3>
+      <table id="instrTable">
+        <thead><tr><th>Instructor</th><th>Batches</th><th>Students</th><th>Pass Rate</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <h3>All Batches At a Glance</h3>
+    <table id="batchTable">
+      <thead><tr><th>Batch</th><th>Track</th><th>Instructor</th><th>Students</th><th>Passing</th><th>Pass Rate</th><th>Open Sessions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <h3>🔴 Currently Open Sessions</h3>
+    <div id="openSessionsDiv"><p style="color:#94A3B8;font-size:0.85rem;">None open right now.</p></div>
+  </div>
+</div>
+
+<!-- TRACKS -->
+<div class="page" id="page-tracks">
+  <h2>🎓 Track Management</h2>
+  <div class="card">
+    <h3>Create New Track</h3>
+    <div class="row">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Track Name</label><input id="tName" placeholder="e.g. AI Fundamentals & Workflows"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Description (optional)</label><input id="tDesc" placeholder="What this track covers..."/></div>
+    </div>
+    <button class="btn bbl" onclick="createTrack()">+ Create Track</button>
+    <div id="trackResult"></div>
+  </div>
+  <div class="card">
+    <h3>All Tracks</h3>
+    <table id="tracksListTable">
+      <thead><tr><th>Track Name</th><th>Description</th><th>Batches</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INSTRUCTORS -->
+<div class="page" id="page-instructors">
+  <h2>👨‍🏫 Instructor Management</h2>
+  <div class="card">
+    <h3>Add Instructor</h3>
+    <div class="row">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Full Name</label><input id="iName" placeholder="Instructor name"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Email (optional)</label><input id="iEmail" placeholder="instructor@example.com"/></div>
+    </div>
+    <button class="btn bbl" onclick="createInstructor()">+ Add Instructor</button>
+    <div id="instrResult"></div>
+  </div>
+  <div class="card">
+    <h3>All Instructors</h3>
+    <p style="font-size:.78rem;color:#64748B;margin-bottom:10px;">Share each instructor's portal key so they can log into <code>/instructor</code></p>
+    <table id="instrListTable">
+      <thead><tr><th>Name</th><th>Email</th><th>Portal Key</th><th>Batches</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- BATCHES -->
+<div class="page" id="page-batches">
+  <h2>🗂️ Batch Management</h2>
+  <div class="card">
+    <h3>Create New Batch</h3>
+    <div class="row">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Batch Name</label><input id="bName" placeholder="e.g. Batch A — Morning 2025"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Track</label><select id="bTrack"><option value="">— select track —</option></select></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Instructor</label><select id="bInstr"><option value="">— select instructor —</option></select></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Start Date</label><input type="date" id="bStart"/></div>
+    </div>
+    <button class="btn bbl" onclick="createBatch()">+ Create Batch</button>
+    <div id="batchResult"></div>
+  </div>
+  <div class="card">
+    <h3>All Batches</h3>
+    <table id="batchesListTable">
+      <thead><tr><th>Batch Name</th><th>Track</th><th>Instructor</th><th>Status</th><th>Students</th><th>Pass Rate</th><th>Sessions</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- STUDENTS -->
+<div class="page" id="page-students">
+  <h2>👥 Student Management</h2>
+  <div class="card">
+    <h3>Add Students to a Batch</h3>
+    <div class="row">
+      <div style="flex:2"><label style="font-size:.78rem;font-weight:600;color:#475569;">Students (one per line: Name, Email)</label>
+        <textarea id="bulkStudents" placeholder="Jane Doe, jane@example.com&#10;John Smith&#10;Amara Patel, amara@example.com"></textarea></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Assign to Batch</label><select id="studentBatch"><option value="">— select batch —</option></select></div>
+    </div>
+    <button class="btn bbl" onclick="addStudents()">+ Add Students</button>
+    <div id="addStudentResult"></div>
+  </div>
+  <div class="card">
+    <div class="filter-bar">
+      <span style="font-size:.85rem;font-weight:600;">Filter by batch:</span>
+      <select id="studentBatchFilter" onchange="loadStudents()"><option value="">All batches</option></select>
+      <button class="btn bbgr sm" onclick="loadStudents()">Refresh</button>
+    </div>
+    <table id="studentsTable">
+      <thead><tr><th>ID</th><th>Name</th><th>Batch</th><th>Track</th><th>Valid</th><th>%</th><th>Status</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SESSIONS -->
+<div class="page" id="page-sessions">
+  <h2>⏱️ Session Management</h2>
+  <div class="card">
+    <h3>Create Session</h3>
+    <div class="row">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Batch</label><select id="newSessBatch"><option value="">— select batch —</option></select></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Day</label><input type="number" id="newDay" min="1" max="20" placeholder="1"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Exercise</label><input type="number" id="newEx" min="1" max="5" placeholder="1"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Duration (min)</label><input type="number" id="newDur" value="60"/></div>
+    </div>
+    <div class="row">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Title</label><input id="newTitle" placeholder="e.g. Day 1 – Exercise 1: Intro to AI Tools"/></div>
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Description (optional)</label><input id="newDesc" placeholder="Brief task description for students"/></div>
+    </div>
+    <button class="btn bbl" onclick="createSession()">+ Create Session</button>
+    <div id="createSessResult"></div>
+  </div>
+  <div class="card">
+    <div class="filter-bar">
+      <span style="font-size:.85rem;font-weight:600;">Filter by batch:</span>
+      <select id="sessBatchFilter" onchange="loadSessions()"><option value="">All batches</option></select>
+    </div>
+    <table id="sessionsTable">
+      <thead><tr><th>Batch</th><th>Day</th><th>Ex</th><th>Title</th><th>Status</th><th>Submissions</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LIVE CONTROL -->
+<div class="page" id="page-live">
+  <h2>🔴 Live Session Control</h2>
+  <div class="card">
+    <h3>Open a Session</h3>
+    <div class="row" style="align-items:flex-end;">
+      <div><label style="font-size:.78rem;font-weight:600;color:#475569;">Select Batch</label>
+        <select id="liveBatchSel" onchange="filterLiveSessions()"><option value="">All batches</option></select></div>
+      <div style="flex:2"><label style="font-size:.78rem;font-weight:600;color:#475569;">Select Session</label>
+        <select id="liveSessSel"><option value="">— select session —</option></select></div>
+    </div>
+    <button class="btn bbg" onclick="openSession()">▶ Open Session</button>
+    <button class="btn bbr" onclick="closeSession()">⏹ Close + Mark Absent</button>
+    <div id="liveResult" style="margin-top:12px;"></div>
+  </div>
+  <div class="card">
+    <h3>Currently Open Sessions</h3>
+    <div id="openSessCards"><p style="color:#94A3B8;font-size:.85rem;">No sessions open right now.</p></div>
+  </div>
+</div>
+
+<!-- EXPORT -->
+<div class="page" id="page-export">
+  <h2>📥 Export Reports</h2>
+  <div class="card">
+    <h3>Full Program Report</h3>
+    <p style="font-size:.83rem;color:#64748B;margin-bottom:14px;">All batches, all tracks — Program Overview + per-batch scorecards + full attendance grid + submission log.</p>
+    <button class="btn bbg" onclick="doExport(null)">⬇ Download Full Report (.xlsx)</button>
+  </div>
+  <div class="card">
+    <h3>Single Batch Report</h3>
+    <p style="font-size:.83rem;color:#64748B;margin-bottom:10px;">Export data for one specific batch only.</p>
+    <select id="exportBatchSel" style="width:300px;display:inline-block;margin-right:10px;"><option value="">— select batch —</option></select>
+    <button class="btn bbl" onclick="doExport(document.getElementById('exportBatchSel').value)">⬇ Download Batch Report</button>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div class="page" id="page-setup">
+  <h2>⚙️ Setup & Workflow</h2>
+  <div class="card">
+    <h3>Setup Order</h3>
+    <ol style="font-size:.85rem;line-height:2.2;padding-left:18px;color:#334155;">
+      <li><strong>Tracks</strong> — Create each curriculum track (e.g. "AI Workflows", "Data Essentials")</li>
+      <li><strong>Instructors</strong> — Add instructors; each gets a portal key to share with them</li>
+      <li><strong>Batches</strong> — Create each batch: assign a track + instructor</li>
+      <li><strong>Students</strong> — Add students to the correct batch</li>
+      <li><strong>Sessions</strong> — Create Day/Exercise sessions per batch (or let instructors do it)</li>
+      <li>Instructors log in at <code>/instructor</code> to open/close their sessions during class</li>
+      <li>Students submit at <code>/</code> using their Student ID</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Multi-Batch Scoring Rules</h3>
+    <table>
+      <tr><th>Event</th><th>Points</th></tr>
+      <tr><td>Valid on-time submission</td><td style="color:var(--green);font-weight:bold;">+1</td></tr>
+      <tr><td>Invalid / blank / placeholder</td><td style="color:var(--red);font-weight:bold;">−2</td></tr>
+      <tr><td>Missed (no submission when session closed)</td><td style="color:var(--amber);font-weight:bold;">−1</td></tr>
+      <tr><td>Pass threshold</td><td><strong>75% of sessions must be valid</strong></td></tr>
+    </table>
+    <p style="font-size:.78rem;color:#64748B;margin-top:10px;">Each student's score is calculated only against sessions from their own batch. Students in parallel batches running the same track are scored independently.</p>
+  </div>
+  <div class="card">
+    <h3>Railway Deployment</h3>
+    <ol style="font-size:.85rem;line-height:2;padding-left:18px;color:#334155;">
+      <li>Push to GitHub → Railway → Deploy from GitHub</li>
+      <li>Set env vars: <code>ADMIN_KEY</code>, <code>DATA_DIR=/data</code></li>
+      <li>Add Volume mounted at <code>/data</code> (persists all JSON + uploads)</li>
+      <li>Share: <code>/</code> with students, <code>/instructor</code> with instructors, <code>/admin</code> for you</li>
+    </ol>
+  </div>
+</div>
+
+</div><!-- main -->
+
+<script>
+let KEY = '';
+let allBatches = [], allTracks = [], allInstructors = [], allSessions = [];
+
+async function login() {
+  const key = document.getElementById('keyInput').value;
+  try {
+    const r = await fetch('/admin/summary', { headers:{'x-admin-key':key} });
+    if (!r.ok) { document.getElementById('loginErr').textContent='Wrong key.'; return; }
+    KEY = key;
+    document.getElementById('loginOverlay').style.display='none';
+    document.getElementById('sidebar').style.display='';
+    document.getElementById('mainContent').style.display='';
+    loadDashboard();
+  } catch { document.getElementById('loginErr').textContent='Connection error.'; }
+}
+function logout() { KEY=''; location.reload(); }
+document.addEventListener('keydown', e => { if(e.key==='Enter' && document.getElementById('loginOverlay').style.display!=='none') login(); });
+
+function nav(page, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  const loaders = {dashboard:loadDashboard,tracks:loadTracks,instructors:loadInstructors,
+    batches:loadBatches,students:loadStudents,sessions:loadSessions,live:loadLive,export:loadExport};
+  if (loaders[page]) loaders[page]();
+}
+
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers:{'x-admin-key':KEY,'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+async function loadDashboard() {
+  const d = await api('/admin/summary');
+  const c = d.counts;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat"><div class="n">${c.instructors}</div><div class="l">Instructors</div></div>
+    <div class="stat"><div class="n">${c.tracks}</div><div class="l">Tracks</div></div>
+    <div class="stat"><div class="n">${c.batches}</div><div class="l">Batches</div></div>
+    <div class="stat"><div class="n">${c.students}</div><div class="l">Students</div></div>
+    <div class="stat"><div class="n" style="color:var(--green)">${c.valid}</div><div class="l">Valid Submissions</div></div>
+    <div class="stat"><div class="n" style="color:${c.open_sessions>0?'var(--red)':'var(--blue)'}">${c.open_sessions}</div><div class="l">Open Now</div></div>
+  `;
+  document.querySelector('#trackTable tbody').innerHTML = d.trackStats.map(t=>`<tr>
+    <td><span class="track-pill">${t.name}</span></td><td>${t.batch_count}</td>
+    <td>${t.student_count}</td><td>${t.pass_count}</td>
+    <td><span class="badge ${parseFloat(t.pass_rate)>=75?'bg':'br'}">${t.pass_rate}%</span></td>
+  </tr>`).join('');
+  document.querySelector('#instrTable tbody').innerHTML = d.instructorStats.map(i=>`<tr>
+    <td>${i.name}</td><td>${i.batch_count}</td><td>${i.student_count}</td>
+    <td><span class="badge ${parseFloat(i.pass_rate)>=75?'bg':'br'}">${i.pass_rate}%</span></td>
+  </tr>`).join('');
+  document.querySelector('#batchTable tbody').innerHTML = d.batchStats.map(b=>`<tr>
+    <td><strong>${b.name}</strong></td>
+    <td><span class="track-pill">${b.track_name||'—'}</span></td>
+    <td>${b.instructor_name||'—'}</td>
+    <td>${b.total}</td><td>${b.passing}</td>
+    <td><span class="badge ${parseFloat(b.passRate)>=75?'bg':'br'}">${b.passRate}%</span></td>
+    <td>${b.open_sessions>0?`<span class="open-indicator"></span>${b.open_sessions} open`:'—'}</td>
+  </tr>`).join('');
+  const os = document.getElementById('openSessionsDiv');
+  os.innerHTML = d.openSessions.length ? d.openSessions.map(s=>`
+    <div style="border:1px solid #6EE7B7;background:#D1FAE5;border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${s.batch_name}</strong> <span class="track-pill" style="margin-left:6px;">${s.track_name}</span>
+        <span style="margin-left:8px;font-size:.8rem;color:#475569;">Instr: ${s.instructor_name}</span><br>
+        <span style="font-size:.85rem;">Day ${s.day_number} – Ex ${s.exercise_number}: ${s.title}</span></div>
+      <div style="text-align:right;font-size:.8rem;color:#065F46;">${Math.floor(s.seconds_remaining/60)}m left</div>
+    </div>`).join('') : '<p style="color:#94A3B8;font-size:.85rem;">No sessions open right now.</p>';
+}
+
+async function loadTracks() {
+  const data = await api('/admin/tracks');
+  document.querySelector('#tracksListTable tbody').innerHTML = data.map(t=>`<tr>
+    <td><strong>${t.name}</strong></td><td style="color:#64748B;font-size:.8rem;">${t.description||'—'}</td>
+    <td>${t.batch_count}</td>
+    <td><button class="btn bbr sm" onclick="deleteTrack('${t.id}','${t.name}')">🗑</button></td>
+  </tr>`).join('') || '<tr><td colspan="4" style="color:#94A3B8;text-align:center;">No tracks yet.</td></tr>';
+}
+
+async function createTrack() {
+  const name = document.getElementById('tName').value.trim();
+  const desc = document.getElementById('tDesc').value.trim();
+  if (!name) return;
+  const r = await api('/admin/tracks','POST',{name,description:desc});
+  document.getElementById('trackResult').innerHTML = r.success
+    ? `<div class="alert as">✅ Track "${r.track.name}" created.</div>` : `<div class="alert ae">❌ Error.</div>`;
+  document.getElementById('tName').value=''; document.getElementById('tDesc').value='';
+  loadTracks(); refreshDropdowns();
+}
+async function deleteTrack(id, name) {
+  if (!confirm(`Delete track "${name}"? Batches using it won't be deleted but will show no track.`)) return;
+  await api(`/admin/tracks/${id}`,'DELETE'); loadTracks(); refreshDropdowns();
+}
+
+async function loadInstructors() {
+  const data = await api('/admin/instructors');
+  document.querySelector('#instrListTable tbody').innerHTML = data.map(i=>`<tr>
+    <td><strong>${i.name}</strong></td><td style="font-size:.8rem;color:#64748B;">${i.email||'—'}</td>
+    <td><span class="key-box">${i.key}</span>
+      <button class="btn bbgr sm" style="margin-left:6px;" onclick="regenKey('${i.id}','${i.name}')">↻</button></td>
+    <td>${i.batch_count}</td>
+    <td><button class="btn bbr sm" onclick="deleteInstructor('${i.id}','${i.name}')">🗑</button></td>
+  </tr>`).join('') || '<tr><td colspan="5" style="color:#94A3B8;text-align:center;">No instructors yet.</td></tr>';
+}
+
+async function createInstructor() {
+  const name = document.getElementById('iName').value.trim();
+  const email = document.getElementById('iEmail').value.trim();
+  if (!name) return;
+  const r = await api('/admin/instructors','POST',{name,email});
+  document.getElementById('instrResult').innerHTML = r.success
+    ? `<div class="alert as">✅ Added <strong>${r.instructor.name}</strong>. Portal Key: <span class="key-box">${r.instructor.key}</span></div>`
+    : `<div class="alert ae">❌ Error.</div>`;
+  document.getElementById('iName').value=''; document.getElementById('iEmail').value='';
+  loadInstructors(); refreshDropdowns();
+}
+async function regenKey(id, name) {
+  if (!confirm(`Regenerate portal key for ${name}? They will need the new key to log in.`)) return;
+  const r = await api(`/admin/instructors/${id}/regenerate-key`,'POST');
+  alert(`New key for ${name}: ${r.key}`); loadInstructors();
+}
+async function deleteInstructor(id, name) {
+  if (!confirm(`Remove instructor "${name}"?`)) return;
+  await api(`/admin/instructors/${id}`,'DELETE'); loadInstructors(); refreshDropdowns();
+}
+
+async function loadBatches() {
+  await refreshDropdowns();
+  const data = await api('/admin/batches');
+  document.querySelector('#batchesListTable tbody').innerHTML = data.map(b=>`<tr>
+    <td><strong>${b.name}</strong></td>
+    <td><span class="track-pill">${b.track_name||'—'}</span></td>
+    <td>${b.instructor_name||'—'}</td>
+    <td><span class="badge ${b.status==='active'?'bg':b.status==='completed'?'bd':'ba'}">${b.status}</span></td>
+    <td>${b.student_count}</td>
+    <td><span class="badge ${parseFloat(b.pass_rate)>=75?'bg':'br'}">${b.pass_rate}%</span></td>
+    <td>${b.session_count}</td>
+    <td>
+      <select class="sm" style="width:100px;margin:0;" onchange="patchBatch('${b.id}',this.value)">
+        <option ${b.status==='active'?'selected':''} value="active">active</option>
+        <option ${b.status==='completed'?'selected':''} value="completed">completed</option>
+        <option ${b.status==='upcoming'?'selected':''} value="upcoming">upcoming</option>
+      </select>
+      <button class="btn bbr sm" onclick="deleteBatch('${b.id}','${b.name}')">🗑</button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="8" style="color:#94A3B8;text-align:center;">No batches yet.</td></tr>';
+}
+
+async function createBatch() {
+  const name=document.getElementById('bName').value.trim();
+  const track_id=document.getElementById('bTrack').value;
+  const instructor_id=document.getElementById('bInstr').value;
+  const start_date=document.getElementById('bStart').value;
+  if(!name||!track_id||!instructor_id){alert('Name, track and instructor are required.');return;}
+  const r = await api('/admin/batches','POST',{name,track_id,instructor_id,start_date});
+  document.getElementById('batchResult').innerHTML = r.success
+    ? `<div class="alert as">✅ Batch "${r.batch.name}" created.</div>` : `<div class="alert ae">❌ ${r.error}</div>`;
+  document.getElementById('bName').value='';
+  loadBatches(); refreshDropdowns();
+}
+async function patchBatch(id, status) { await api(`/admin/batches/${id}`,'PATCH',{status}); }
+async function deleteBatch(id, name) {
+  if (!confirm(`Delete batch "${name}"?`)) return;
+  await api(`/admin/batches/${id}`,'DELETE'); loadBatches(); refreshDropdowns();
+}
+
+async function loadStudents() {
+  const bid = document.getElementById('studentBatchFilter').value;
+  const data = await api('/admin/students' + (bid?`?batch_id=${bid}`:''));
+  document.querySelector('#studentsTable tbody').innerHTML = data.map(s=>`<tr>
+    <td><code>${s.id}</code></td><td>${s.name}</td>
+    <td>${s.batch_name||'—'}</td>
+    <td><span class="track-pill">${s.track_name||'—'}</span></td>
+    <td>${s.score.validCount}/${s.score.maxPossible}</td>
+    <td>${s.score.percentage}%</td>
+    <td><span class="badge ${s.score.passing?'bg':'ba'}">${s.score.passing?'PASS':'At Risk'}</span></td>
+    <td><button class="btn bbr sm" onclick="deleteStudent('${s.id}','${s.name}')">🗑</button></td>
+  </tr>`).join('') || '<tr><td colspan="8" style="color:#94A3B8;text-align:center;">No students.</td></tr>';
+}
+async function addStudents() {
+  const lines = document.getElementById('bulkStudents').value.trim().split('\n').filter(l=>l.trim());
+  const batch_id = document.getElementById('studentBatch').value;
+  if (!batch_id) { alert('Please select a batch first.'); return; }
+  const students = lines.map(l=>{const p=l.split(',').map(x=>x.trim());return{name:p[0],email:p[1]||null,batch_id};});
+  const r = await api('/admin/students','POST',{students});
+  document.getElementById('addStudentResult').innerHTML = `<div class="alert as">✅ Added ${r.added.length} students: ${r.added.map(s=>`${s.name} (ID: ${s.id})`).join(', ')}</div>`;
+  document.getElementById('bulkStudents').value='';
+  loadStudents();
+}
+async function deleteStudent(id, name) {
+  if (!confirm(`Remove ${name}?`)) return;
+  await api(`/admin/students/${id}`,'DELETE'); loadStudents();
+}
+
+async function loadSessions() {
+  const bid = document.getElementById('sessBatchFilter').value;
+  const data = await api('/admin/sessions' + (bid?`?batch_id=${bid}`:''));
+  const batches = allBatches;
+  document.querySelector('#sessionsTable tbody').innerHTML = data.map(s=>{
+    const b = batches.find(b=>b.id===s.batch_id)||{};
+    const status = s.is_open?'<span class="badge bg">OPEN</span>':s.closes_at?'<span class="badge bd">Closed</span>':'<span class="badge ba">Pending</span>';
+    return `<tr>
+      <td>${b.name||s.batch_id}</td>
+      <td>${s.day_number}</td><td>${s.exercise_number}</td>
+      <td>${s.title}</td><td>${status}</td>
+      <td>${s.valid_submissions}/${s.total_submissions}</td>
+      <td>
+        ${!s.is_open&&!s.closes_at?`<button class="btn bbg sm" onclick="quickOpen('${s.id}')">▶</button>`:''}
+        ${s.is_open?`<button class="btn bbr sm" onclick="quickClose('${s.id}')">⏹</button>`:''}
+      </td>
+    </tr>`;}).join('') || '<tr><td colspan="7" style="color:#94A3B8;text-align:center;">No sessions.</td></tr>';
+}
+
+async function createSession() {
+  const batch_id=document.getElementById('newSessBatch').value;
+  const dayNumber=parseInt(document.getElementById('newDay').value);
+  const exerciseNumber=parseInt(document.getElementById('newEx').value);
+  const title=document.getElementById('newTitle').value;
+  const description=document.getElementById('newDesc').value;
+  const durationMinutes=parseInt(document.getElementById('newDur').value)||60;
+  if(!batch_id||!dayNumber||!exerciseNumber){alert('Batch, day and exercise number are required.');return;}
+  const r = await api('/admin/sessions','POST',{batch_id,dayNumber,exerciseNumber,title,description,durationMinutes});
+  document.getElementById('createSessResult').innerHTML = r.success?`<div class="alert as">✅ Session created.</div>`:`<div class="alert ae">❌ ${r.error}</div>`;
+  loadSessions();
+}
+async function quickOpen(id){await api(`/admin/sessions/${id}/open`,'POST');loadSessions();loadLive();}
+async function quickClose(id){const r=await api(`/admin/sessions/${id}/close`,'POST');alert(r.message);loadSessions();loadLive();}
+
+let allSessionsFull = [];
+async function loadLive() {
+  allSessionsFull = await api('/admin/sessions');
+  filterLiveSessions();
+  const d = await api('/admin/summary');
+  const cards = document.getElementById('openSessCards');
+  if (!d.openSessions.length) { cards.innerHTML='<p style="color:#94A3B8;font-size:.85rem;">No sessions open.</p>'; return; }
+  cards.innerHTML = d.openSessions.map(s=>`
+    <div style="border:1px solid #6EE7B7;background:#D1FAE5;border-radius:8px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${s.batch_name}</strong> <span class="track-pill" style="margin-left:6px;">${s.track_name}</span>
+        <span style="font-size:.78rem;color:#475569;margin-left:6px;">· ${s.instructor_name}</span><br>
+        <span style="font-size:.85rem;">Day ${s.day_number} – Ex ${s.exercise_number}: ${s.title}</span><br>
+        <span style="font-size:.75rem;color:#065F46;">Closes: ${new Date(s.closes_at).toLocaleTimeString()} (${Math.floor(s.seconds_remaining/60)} min left)</span></div>
+      <button class="btn bbr sm" onclick="quickClose('${s.id}')">⏹ Close</button>
+    </div>`).join('');
+}
+function filterLiveSessions() {
+  const bid = document.getElementById('liveBatchSel').value;
+  const sel = document.getElementById('liveSessSel');
+  let sessions = allSessionsFull.filter(s=>!s.closes_at&&!s.is_open);
+  if (bid) sessions = sessions.filter(s=>s.batch_id===bid);
+  const b = allBatches;
+  sel.innerHTML = '<option value="">— select session —</option>' + sessions.map(s=>{
+    const ba=b.find(b=>b.id===s.batch_id)||{};
+    return `<option value="${s.id}">${ba.name||''} · D${s.day_number}-E${s.exercise_number}: ${s.title}</option>`;
+  }).join('');
+}
+async function openSession() {
+  const id = document.getElementById('liveSessSel').value;
+  if (!id) { alert('Select a session first.'); return; }
+  const r = await api(`/admin/sessions/${id}/open`,'POST');
+  document.getElementById('liveResult').innerHTML = `<div class="alert as">✅ ${r.message}</div>`;
+  loadLive(); loadSessions();
+}
+async function closeSession() {
+  const id = document.getElementById('liveSessSel').value;
+  if (!id) { alert('Select a session first.'); return; }
+  const r = await api(`/admin/sessions/${id}/close`,'POST');
+  document.getElementById('liveResult').innerHTML = `<div class="alert as">✅ ${r.message}</div>`;
+  loadLive(); loadSessions();
+}
+
+async function loadExport() { await refreshDropdowns(); }
+function doExport(batchId) {
+  const url = `/admin/export?adminKey=${KEY}` + (batchId?`&batch_id=${batchId}`:'');
+  window.open(url,'_blank');
+}
+
+async function refreshDropdowns() {
+  const [tracks, instructors, batches] = await Promise.all([
+    api('/admin/tracks'), api('/admin/instructors'), api('/admin/batches')]);
+  allTracks = tracks; allInstructors = instructors; allBatches = batches;
+
+  // Batch Track Instr selects for create form
+  document.getElementById('bTrack').innerHTML = '<option value="">— select track —</option>' + tracks.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  document.getElementById('bInstr').innerHTML = '<option value="">— select instructor —</option>' + instructors.map(i=>`<option value="${i.id}">${i.name}</option>`).join('');
+
+  // All batch selectors
+  const batchOpts = batches.map(b=>`<option value="${b.id}">${b.name} (${b.track_name||'?'})</option>`).join('');
+  ['studentBatch','studentBatchFilter','sessBatchFilter','newSessBatch','liveBatchSel','exportBatchSel'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    const hasAll = el.id !== 'studentBatch' && el.id !== 'newSessBatch';
+    el.innerHTML = (hasAll ? '<option value="">All batches</option>' : '<option value="">— select batch —</option>') + batchOpts;
+  });
+}
+</script>
+</body>
+</html>

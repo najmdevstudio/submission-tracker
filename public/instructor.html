@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Instructor Portal — AI Training</title>
+<style>
+:root{--blue:#1E3A5F;--light:#2E5BA8;--green:#0A7B4D;--red:#B91C1C;--amber:#D97706;--border:#CBD5E1;--gray:#F1F5F9;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#F8FAFC;color:#1E293B;min-height:100vh;}
+.topbar{background:var(--blue);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;}
+.topbar h1{font-size:1rem;font-weight:700;}
+.container{max-width:1000px;margin:0 auto;padding:24px 20px;}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:18px;}
+.card h2{font-size:1rem;color:var(--blue);margin-bottom:14px;border-bottom:2px solid var(--gray);padding-bottom:10px;}
+.card h3{font-size:.9rem;color:var(--blue);margin-bottom:12px;}
+.batch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px;}
+.batch-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;cursor:pointer;transition:border-color .15s,box-shadow .15s;}
+.batch-card:hover{border-color:var(--light);box-shadow:0 2px 8px rgba(30,58,95,.1);}
+.batch-card.active{border-color:var(--blue);background:#EFF6FF;}
+.batch-card h3{font-size:.9rem;color:var(--blue);margin-bottom:8px;}
+.batch-card .meta{font-size:.75rem;color:#64748B;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+.stat-box{text-align:center;padding:8px;border-radius:6px;background:var(--gray);}
+.stat-box .n{font-size:1.3rem;font-weight:800;color:var(--blue);}
+.stat-box .l{font-size:.68rem;color:#64748B;margin-top:2px;}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:.9rem;margin-bottom:10px;}
+.btn{display:inline-block;padding:8px 16px;border:none;border-radius:6px;font-size:.83rem;font-weight:700;cursor:pointer;margin-right:6px;margin-bottom:4px;}
+.bbl{background:var(--blue);color:#fff;}.bbl:hover{background:var(--light);}
+.bbg{background:var(--green);color:#fff;}
+.bbr{background:var(--red);color:#fff;}
+.bbgr{background:#64748B;color:#fff;}
+.sm{padding:5px 11px;font-size:.76rem;}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;}
+.bg{background:#D1FAE5;color:var(--green);}
+.br{background:#FEE2E2;color:var(--red);}
+.ba{background:#FEF3C7;color:var(--amber);}
+.bd{background:#E2E8F0;color:#475569;}
+.bopen{background:#BBF7D0;color:#065F46;}
+.alert{padding:10px 14px;border-radius:6px;margin:8px 0;font-size:.85rem;}
+.as{background:#D1FAE5;color:#065F46;}.ae{background:#FEE2E2;color:#991B1B;}
+table{width:100%;border-collapse:collapse;font-size:.82rem;}
+th{background:var(--blue);color:#fff;padding:9px 10px;text-align:left;}
+td{padding:8px 10px;border-bottom:1px solid var(--border);}
+tr:hover td{background:#F8FAFC;}
+.hidden{display:none;}
+.timer-bar{background:var(--gray);border-radius:4px;height:6px;margin-top:6px;overflow:hidden;}
+.timer-fill{height:100%;border-radius:4px;transition:width 1s linear,background .3s;}
+.open-indicator{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+#loginOverlay{position:fixed;inset:0;background:#F8FAFC;display:flex;align-items:center;justify-content:center;z-index:999;}
+.login-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:36px;width:340px;text-align:center;}
+.row{display:flex;gap:12px;flex-wrap:wrap;}
+.row>*{flex:1;min-width:140px;}
+</style>
+</head>
+<body>
+
+<div id="loginOverlay">
+  <div class="login-box">
+    <div style="font-size:2rem;margin-bottom:8px;">👨‍🏫</div>
+    <h2 style="margin-bottom:4px;font-size:1rem;">Instructor Portal</h2>
+    <p style="font-size:.8rem;color:#64748B;margin-bottom:18px;">Enter the key your admin gave you</p>
+    <input type="password" id="keyInput" placeholder="Your instructor key..." style="text-align:center;font-size:1rem;letter-spacing:2px;margin-bottom:10px;"/>
+    <button class="btn bbl" style="width:100%;" onclick="login()">Sign In →</button>
+    <div id="loginErr" style="margin-top:8px;color:var(--red);font-size:.8rem;"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>👨‍🏫 Instructor Portal — AI Training Program</h1>
+  <div id="instrInfo" style="font-size:.8rem;opacity:.8;"></div>
+  <button class="btn bbgr sm" onclick="logout()">Sign Out</button>
+</div>
+
+<div class="container" id="appContent" style="display:none;">
+
+  <!-- Batch Overview -->
+  <div id="batchesView">
+    <p style="font-size:.85rem;color:#64748B;margin-bottom:14px;">Your batches. Click one to manage sessions and view students.</p>
+    <div class="batch-grid" id="batchGrid"></div>
+  </div>
+
+  <!-- Batch Detail -->
+  <div id="batchDetail" class="hidden">
+    <button class="btn bbgr sm" onclick="showBatches()" style="margin-bottom:16px;">← All Batches</button>
+    <div id="batchHeader"></div>
+
+    <!-- Open/Close Controls -->
+    <div class="card">
+      <h2>⏱️ Session Control</h2>
+      <div class="row" style="align-items:flex-end;margin-bottom:0;">
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Select a pending session to open</label>
+          <select id="sessToOpen"><option value="">— select session —</option></select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:10px;">
+          <button class="btn bbg" onclick="openSess()">▶ Open Session</button>
+          <button class="btn bbr" onclick="closeSess()">⏹ Close + Mark Absent</button>
+        </div>
+      </div>
+      <div id="sessCtrlResult"></div>
+      <div id="openSessList" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- Create Session -->
+    <div class="card">
+      <h2>+ Create Session</h2>
+      <div class="row">
+        <div><label style="font-size:.75rem;font-weight:600;color:#475569;">Day (1–20)</label><input type="number" id="cDay" min="1" max="20" placeholder="1"/></div>
+        <div><label style="font-size:.75rem;font-weight:600;color:#475569;">Exercise (1–5)</label><input type="number" id="cEx" min="1" max="5" placeholder="1"/></div>
+        <div><label style="font-size:.75rem;font-weight:600;color:#475569;">Duration (min)</label><input type="number" id="cDur" value="60"/></div>
+      </div>
+      <div><label style="font-size:.75rem;font-weight:600;color:#475569;">Title</label><input id="cTitle" placeholder="e.g. Day 1 – Exercise 1: Getting Started with AI"/></div>
+      <button class="btn bbl" onclick="createSess()">Create Session</button>
+      <div id="createSessResult"></div>
+    </div>
+
+    <!-- Sessions Table -->
+    <div class="card">
+      <h2>All Sessions in This Batch</h2>
+      <table id="sessTable">
+        <thead><tr><th>Day</th><th>Ex</th><th>Title</th><th>Status</th><th>Submissions</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card">
+      <h2>Students</h2>
+      <table id="stuTable">
+        <thead><tr><th>ID</th><th>Name</th><th>Valid ✅</th><th>Missed ❌</th><th>Score</th><th>% Valid</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let KEY = '', INSTRUCTOR = null, currentBatch = null;
+
+async function login() {
+  const key = document.getElementById('keyInput').value;
+  try {
+    const r = await fetch('/instructor/me', { headers:{'x-instructor-key':key} });
+    if (!r.ok) { document.getElementById('loginErr').textContent='Wrong key. Ask your admin.'; return; }
+    const data = await r.json();
+    KEY = key; INSTRUCTOR = data.instructor;
+    document.getElementById('loginOverlay').style.display='none';
+    document.getElementById('appContent').style.display='';
+    document.getElementById('instrInfo').textContent=`👋 ${INSTRUCTOR.name}`;
+    renderBatches(data.batches);
+  } catch { document.getElementById('loginErr').textContent='Connection error.'; }
+}
+function logout() { KEY=''; location.reload(); }
+document.addEventListener('keydown', e => { if(e.key==='Enter'&&document.getElementById('loginOverlay').style.display!=='none') login(); });
+
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers:{'x-instructor-key':KEY,'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+function renderBatches(batches) {
+  const grid = document.getElementById('batchGrid');
+  if (!batches.length) { grid.innerHTML='<p style="color:#94A3B8;">No batches assigned to you yet. Ask the admin.</p>'; return; }
+  grid.innerHTML = batches.map(b=>`
+    <div class="batch-card ${b.open_sessions>0?'active':''}" onclick="openBatch('${b.id}')">
+      <h3>${b.name}</h3>
+      <div class="meta">📚 ${b.track_name||'—'}</div>
+      <div class="meta" style="margin-top:2px;">Status: <span class="badge ${b.status==='active'?'bg':b.status==='completed'?'bd':'ba'}">${b.status}</span>
+        ${b.open_sessions>0?`<span style="margin-left:8px;"><span class="open-indicator"></span>${b.open_sessions} session open</span>`:''}
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="n">${b.student_count}</div><div class="l">Students</div></div>
+        <div class="stat-box"><div class="n">${b.passing}</div><div class="l">Passing</div></div>
+        <div class="stat-box"><div class="n">${b.pass_rate}%</div><div class="l">Pass Rate</div></div>
+      </div>
+    </div>`).join('');
+}
+
+async function refreshBatches() {
+  const data = await api('/instructor/me');
+  renderBatches(data.batches);
+}
+
+async function openBatch(batchId) {
+  const me = await api('/instructor/me');
+  currentBatch = me.batches.find(b=>b.id===batchId);
+  if (!currentBatch) return;
+  document.getElementById('batchesView').classList.add('hidden');
+  document.getElementById('batchDetail').classList.remove('hidden');
+  renderBatchHeader();
+  await loadBatchSessions();
+  await loadBatchStudents();
+}
+
+function showBatches() {
+  document.getElementById('batchDetail').classList.add('hidden');
+  document.getElementById('batchesView').classList.remove('hidden');
+  currentBatch = null;
+  refreshBatches();
+}
+
+function renderBatchHeader() {
+  document.getElementById('batchHeader').innerHTML = `
+    <div class="card" style="margin-bottom:18px;border-left:4px solid var(--blue);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div><h2 style="border:none;padding:0;margin-bottom:4px;">${currentBatch.name}</h2>
+          <span style="font-size:.8rem;color:#64748B;">📚 ${currentBatch.track_name||'—'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,auto);gap:12px;text-align:center;">
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--blue);">${currentBatch.student_count}</div><div style="font-size:.7rem;color:#64748B;">Students</div></div>
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--green);">${currentBatch.passing}</div><div style="font-size:.7rem;color:#64748B;">Passing</div></div>
+          <div><div style="font-size:1.4rem;font-weight:800;color:var(--blue);">${currentBatch.pass_rate}%</div><div style="font-size:.7rem;color:#64748B;">Pass Rate</div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+let batchSessionsAll = [];
+async function loadBatchSessions() {
+  batchSessionsAll = await api(`/admin/sessions?batch_id=${currentBatch.id}`);
+  const pending = batchSessionsAll.filter(s=>!s.closes_at&&!s.is_open);
+  const sel = document.getElementById('sessToOpen');
+  sel.innerHTML = '<option value="">— select session —</option>' + pending.map(s=>`<option value="${s.id}">D${s.day_number}-E${s.exercise_number}: ${s.title}</option>`).join('');
+
+  const openList = document.getElementById('openSessList');
+  const openSess = batchSessionsAll.filter(s=>s.is_open);
+  openList.innerHTML = openSess.length ? openSess.map(s=>{
+    const secs = s.closes_at ? Math.max(0,Math.floor((new Date(s.closes_at)-Date.now())/1000)) : 0;
+    const pct  = s.duration_minutes ? Math.min(100,secs/s.duration_minutes/60*100) : 0;
+    return `<div style="border:1px solid #6EE7B7;background:#D1FAE5;border-radius:8px;padding:12px 14px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;">
+        <strong>${s.title}</strong>
+        <button class="btn bbr sm" onclick="quickClose('${s.id}')">⏹ Close Now</button>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="tf-${s.id}" style="width:${pct}%;background:${pct>50?'var(--green)':pct>20?'var(--amber)':'var(--red)'}"></div></div>
+      <div style="font-size:.75rem;color:#065F46;margin-top:3px;">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} remaining · ${s.total_submissions||0} submitted</div>
+    </div>`}).join('') : '';
+
+  document.querySelector('#sessTable tbody').innerHTML = batchSessionsAll.map(s=>{
+    const status = s.is_open?'<span class="badge bopen">OPEN</span>':s.closes_at?'<span class="badge bd">Closed</span>':'<span class="badge ba">Pending</span>';
+    return `<tr><td>${s.day_number}</td><td>${s.exercise_number}</td><td>${s.title}</td>
+      <td>${status}</td><td>${s.valid_submissions||0}/${s.total_submissions||0}</td>
+      <td>${!s.is_open&&!s.closes_at?`<button class="btn bbg sm" onclick="quickOpen('${s.id}')">▶</button>`:''}
+          ${s.is_open?`<button class="btn bbr sm" onclick="quickClose('${s.id}')">⏹</button>`:''}
+      </td></tr>`;}).join('') || '<tr><td colspan="6" style="color:#94A3B8;text-align:center;">No sessions yet.</td></tr>';
+}
+
+async function loadBatchStudents() {
+  const data = await api(`/admin/students?batch_id=${currentBatch.id}`);
+  document.querySelector('#stuTable tbody').innerHTML = data.map(s=>`<tr>
+    <td><code>${s.id}</code></td><td>${s.name}</td>
+    <td>${s.score.validCount}</td><td>${s.score.missedCount}</td>
+    <td>${s.score.score}</td><td>${s.score.percentage}%</td>
+    <td><span class="badge ${s.score.passing?'bg':'ba'}">${s.score.passing?'PASS':'At Risk'}</span></td>
+  </tr>`).join('') || '<tr><td colspan="7" style="color:#94A3B8;text-align:center;">No students in this batch yet.</td></tr>';
+}
+
+async function openSess() {
+  const id = document.getElementById('sessToOpen').value;
+  if (!id) { alert('Select a session first.'); return; }
+  const r = await api(`/admin/sessions/${id}/open`,'POST');
+  document.getElementById('sessCtrlResult').innerHTML = `<div class="alert as">✅ ${r.message}</div>`;
+  await loadBatchSessions(); await loadBatchStudents();
+}
+async function closeSess() {
+  const id = document.getElementById('sessToOpen').value;
+  if (!id) { alert('Select a session first.'); return; }
+  const r = await api(`/admin/sessions/${id}/close`,'POST');
+  document.getElementById('sessCtrlResult').innerHTML = `<div class="alert as">✅ ${r.message}</div>`;
+  await loadBatchSessions(); await loadBatchStudents();
+}
+async function quickOpen(id){await api(`/admin/sessions/${id}/open`,'POST');await loadBatchSessions();}
+async function quickClose(id){const r=await api(`/admin/sessions/${id}/close`,'POST');alert(r.message);await loadBatchSessions();await loadBatchStudents();}
+
+async function createSess() {
+  const body={batch_id:currentBatch.id,dayNumber:parseInt(document.getElementById('cDay').value),
+    exerciseNumber:parseInt(document.getElementById('cEx').value),
+    title:document.getElementById('cTitle').value,
+    durationMinutes:parseInt(document.getElementById('cDur').value)||60};
+  if(!body.dayNumber||!body.exerciseNumber){alert('Day and exercise number required.');return;}
+  const r = await api('/admin/sessions','POST',body);
+  document.getElementById('createSessResult').innerHTML=r.success?`<div class="alert as">✅ Session created.</div>`:`<div class="alert ae">❌ ${r.error}</div>`;
+  document.getElementById('cDay').value='';document.getElementById('cEx').value='';document.getElementById('cTitle').value='';
+  await loadBatchSessions();
+}
+
+// Auto-refresh open sessions every 30s
+setInterval(()=>{ if(currentBatch) loadBatchSessions(); },30000);
+</script>
+</body>
+</html>
